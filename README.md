@@ -1,1 +1,0 @@
-# freefire-blacklist-bot
