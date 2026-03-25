@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+.env
+blacklist.json   # optional: if you don't want to commit actual data
