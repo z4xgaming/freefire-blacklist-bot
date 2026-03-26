@@ -1,26 +1,28 @@
-# Free Fire Blacklist Bot
+# Free Fire Blacklist Bot & Web Checker
 
-A Telegram bot to manage blacklisted Free Fire IDs. Supports adding, removing, and checking IDs. Admins have full control.
+A Telegram bot to manage blacklisted Free Fire IDs, with a public web page for checking.
 
 ## Features
-- `/start` – Show help.
-- `/check <id>` – Check if an ID is blacklisted.
-- `/add <id>` – Add an ID to the blacklist (admin only).
-- `/remove <id>` – Remove an ID from the blacklist (admin only).
+- `/add <id>` – Add an ID to blacklist (admin only)
+- `/remove <id>` – Remove an ID from blacklist (admin only)
+- `/check <id>` – Check if an ID is blacklisted
+- Web page: instantly check any ID without Telegram
 
 ## Setup
+1. Create a Telegram bot via [BotFather](https://t.me/botfather) and get the token.
+2. Get your user ID from [@userinfobot](https://t.me/userinfobot).
+3. Generate a GitHub personal access token with `repo` scope.
+4. Fork/clone this repository.
+5. Add environment variables on Render:
+   - `BOT_TOKEN` = your Telegram bot token
+   - `GITHUB_TOKEN` = your GitHub token
+6. Deploy on Render as a **Background Worker**.
+7. Enable GitHub Pages to host the web checker (Settings → Pages → branch: main).
 
-### 1. Create a Telegram Bot
-- Open Telegram and search for **BotFather**.
-- Send `/newbot` and follow the instructions.
-- Copy the API token you receive.
+## Web Checker
+Once GitHub Pages is enabled, access:
+`https://z4xgaming.github.io/freefire-blacklist-bot/checker.html`
 
-### 2. Get Your Admin User ID
-- Search for **@userinfobot** on Telegram.
-- Send `/start` and it will reply with your numeric user ID.
-- Replace `123456789` in the `ADMINS` list inside `app.py` with this ID. You can add multiple IDs like `[12345, 67890]`.
-
-### 3. Install Dependencies
-Make sure you have Python 3.7+ installed. Then run:
-```bash
-pip install -r requirements.txt
+## Notes
+- The bot automatically pushes every change to GitHub, so the web checker always shows the latest blacklist.
+- Admin rights are based on Telegram user IDs defined in `ADMINS`.

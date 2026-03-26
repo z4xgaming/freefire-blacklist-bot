@@ -1,9 +1,18 @@
 import json
 import os
+import base64
 from telegram import Update, BotCommand
 from telegram.ext import Application, CommandHandler, ContextTypes
+import requests
 
-# Load blacklist from file
+# === CONFIGURATION ===
+ADMINS = [123456789]          # ← REPLACE WITH YOUR TELEGRAM USER ID
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")   # Set in Render environment
+GITHUB_REPO = "z4xgaming/freefire-blacklist-bot"
+GITHUB_FILE_PATH = "blacklist.json"
+GITHUB_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{GITHUB_FILE_PATH}"
+
+# === Blacklist Management ===
 def load_blacklist():
     if os.path.exists("blacklist.json"):
         with open("blacklist.json", "r") as f:
@@ -13,11 +22,28 @@ def load_blacklist():
 def save_blacklist(blacklist):
     with open("blacklist.json", "w") as f:
         json.dump(blacklist, f, indent=2)
+    # Push to GitHub after saving
+    push_to_github(blacklist)
 
-# Admin user IDs (replace with your numeric Telegram ID)
-ADMINS = [8037300335]  # ← CHANGE THIS TO YOUR ACTUAL TELEGRAM ID
+def push_to_github(blacklist):
+    if not GITHUB_TOKEN:
+        print("No GitHub token, skipping push")
+        return
+    content = json.dumps(blacklist, indent=2)
+    headers = {"Authorization": f"token {GITHUB_TOKEN}"}
+    resp = requests.get(GITHUB_API_URL, headers=headers)
+    sha = resp.json().get("sha") if resp.status_code == 200 else None
+    data = {
+        "message": "Update blacklist via bot",
+        "content": base64.b64encode(content.encode()).decode(),
+        "branch": "main"
+    }
+    if sha:
+        data["sha"] = sha
+    requests.put(GITHUB_API_URL, headers=headers, json=data)
+    print("Pushed to GitHub")
 
-# Command: /start
+# === Telegram Commands ===
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "👋 Welcome!\n"
@@ -26,7 +52,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/remove <ID> - Remove ID from blacklist (admin only)"
     )
 
-# Command: /check <id>
 async def check(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not context.args:
         await update.message.reply_text("Usage: /check <FreeFireID>")
@@ -38,7 +63,6 @@ async def check(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await update.message.reply_text(f"✅ ID {ff_id} is **NOT** blacklisted.")
 
-# Command: /add <id> (admin only)
 async def add(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     if user_id not in ADMINS:
@@ -56,7 +80,6 @@ async def add(update: Update, context: ContextTypes.DEFAULT_TYPE):
         save_blacklist(blacklist)
         await update.message.reply_text(f"✅ ID {ff_id} added to blacklist.")
 
-# Command: /remove <id> (admin only)
 async def remove(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     if user_id not in ADMINS:
@@ -75,14 +98,10 @@ async def remove(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"ℹ️ ID {ff_id} was not in blacklist.")
 
 def main():
-    # Hardcoded token - NOT SAFE for GitHub!
-    token = "8480955083:AAFVIXXvXmbt7irxXTUte3ppItRDwn_0CXA"
-    
-    # If you want to use environment variable, comment above and uncomment below:
-    # token = os.getenv("BOT_TOKEN")
-    # if not token:
-    #     print("Error: BOT_TOKEN environment variable not set.")
-    #     return
+    token = os.getenv("BOT_TOKEN")
+    if not token:
+        print("Error: BOT_TOKEN not set.")
+        return
 
     app = Application.builder().token(token).build()
 
@@ -91,7 +110,6 @@ def main():
     app.add_handler(CommandHandler("add", add))
     app.add_handler(CommandHandler("remove", remove))
 
-    # Set bot commands
     app.bot.set_my_commands([
         BotCommand("start", "Start the bot"),
         BotCommand("check", "Check if a FreeFire ID is blacklisted"),
